@@ -1,20 +1,23 @@
 from datetime import UTC, datetime, timedelta
 
+import bcrypt
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 
 from app.config import settings
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+BCRYPT_MAX_BYTES = 72
 
 
 def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
+    # bcrypt memotong kata sandi di 72 byte; potong eksplisit agar tidak error.
+    raw = password.encode("utf-8")[:BCRYPT_MAX_BYTES]
+    return bcrypt.hashpw(raw, bcrypt.gensalt()).decode()
 
 
 def verify_password(password: str, hashed: str) -> bool:
+    raw = password.encode("utf-8")[:BCRYPT_MAX_BYTES]
     try:
-        return pwd_context.verify(password, hashed)
+        return bcrypt.checkpw(raw, hashed.encode())
     except ValueError:
         return False
 
